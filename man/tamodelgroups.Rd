@@ -8,7 +8,7 @@ tamodelgroups(x, times = 1000, t = 100)
 }
 \arguments{
 \item{x}{A list of vectors of numerical ages of dated specimens.
-Note: if negative ages are included, the constant (-min(age) + 1) is added
+Note: if negative ages are included, the constant (-min(x) + 1) is added
 to all age values with a warning}
 
 \item{times}{A numerical value (number of iterations to be
@@ -23,6 +23,7 @@ A list with five items:
   \item{AICbest}{best models selected based on AIC}
   \item{BICbest}{best models selected based on BIC}
   \item{AICcbest}{best models selected based on AICc}
+  \item{AICc.weights}{AICc weights}
   \item{completeness}{observed completeness of each sample at a given time bin  \emph{t}}
   \item{model.param}{fitted parameters for all models for each sample}
   \item{model.predict}{a list of matrices with each matrix reporting
@@ -47,7 +48,7 @@ Fit theoretical distributions and assess temporal incompleteness for
 multiple samples of dated specimens.
 }
 \details{
-This wrapper function uses function \code{\link{tamodels}}
+This wrapper function calls the function \code{\link{tamodels}}
 to evaluate multiple samples (multiple age distributions of dated specimens)
 in terms of their fit to theoretical distributions and their temporal incompleteness.
 }

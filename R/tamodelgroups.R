@@ -3,12 +3,12 @@
 #' Fit theoretical distributions and assess temporal incompleteness for
 #' multiple samples of dated specimens.
 #'
-#' @details This wrapper function uses function \code{\link{tamodels}}
+#' @details This wrapper function calls the function \code{\link{tamodels}}
 #' to evaluate multiple samples (multiple age distributions of dated specimens)
 #' in terms of their fit to theoretical distributions and their temporal incompleteness.
 #'
 #' @param x A list of vectors of numerical ages of dated specimens.
-#' Note: if negative ages are included, the constant (-min(age) + 1) is added
+#' Note: if negative ages are included, the constant (-min(x) + 1) is added
 #' to all age values with a warning
 #'
 #' @param times A numerical value (number of iterations to be
@@ -22,6 +22,7 @@
 #'   \item{AICbest}{best models selected based on AIC}
 #'   \item{BICbest}{best models selected based on BIC}
 #'   \item{AICcbest}{best models selected based on AICc}
+#'   \item{AICc.weights}{AICc weights}
 #'   \item{completeness}{observed completeness of each sample at a given time bin  \emph{t}}
 #'   \item{model.param}{fitted parameters for all models for each sample}
 #'   \item{model.predict}{a list of matrices with each matrix reporting
@@ -66,17 +67,24 @@ tamodelgroups <- function(x, times=1000, t=100) {
   model.predict <- simplify2array(lapply(out, function(el) as.matrix(el[['predicted']])))
   best.predict <- lapply(model.predict,
                          function(m) m[,grep("*", colnames(m), fixed = TRUE)])
-  models.AIC <- data.frame(samples=names(x),
+  models.AIC <- data.frame(samples=names(out),
                       models[grep('AIC', rownames(models)),],
                       row.names=NULL)
   n.models <- ncol(models.AIC) - 1
   models.BIC <- data.frame(samples=names(out),
                          models[grep('BIC', rownames(models)),],
                          row.names=NULL)
+  models.AICc <- data.frame(samples=names(out),
+                           models[grep('aicc', rownames(models)),],
+                           row.names=NULL)
+  AICc.weights <- data.frame(samples=names(out),
+                            models[grep('weights', rownames(models)),],
+                            row.names=NULL)
   extract.best <- lapply(out, '[[', 'best')
   best.AIC <- sapply(extract.best, function(x) x[rownames(x) == 'AIC',])
   best.BIC <- sapply(extract.best, function(x) x[rownames(x) == 'BIC',])
-  best.AICc <- sapply(extract.best, function(x) x[rownames(x) == 'AICc',])
+  best.AICc <- sapply(extract.best, function(x) x[rownames(x) == 'aicc',])
+  best.weight <- sapply(extract.best, function(x) x[rownames(x) == 'weights',])
   mc.out <- do.call(rbind, lapply(out, `[[`, 'monte.carlo'))
   mc.estimates <- data.frame(sample = rep(names(out), each=n.models),
                              model = rep(colnames(models.AIC)[-1], length(names(out))),
@@ -92,9 +100,11 @@ tamodelgroups <- function(x, times=1000, t=100) {
   mc.final <- mc.all[which(mc.all$AICc == 1), ]
   return(list(AIC = models.AIC,
               BIC = models.BIC,
+              AICc = models.AICc,
               AICbest = best.AIC,
               BICbest = best.BIC,
               AICcbest = best.AICc,
+              AICc.weights = AICc.weights,
               completeness=sam.est,
               model.param = model.param,
               model.predict = model.predict,

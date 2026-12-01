@@ -50,7 +50,7 @@
 #' results$monte.carlo
 #'
 #' @importFrom stats runif rexp rweibull rlnorm rnorm rbeta rbinom rgamma
-#' @importFrom stats AIC BIC optim approx quantile
+#' @importFrom stats AIC BIC optim approx quantile na.omit
 #' @importFrom stats dunif dnorm dlnorm dexp dweibull dgamma
 #' @importFrom MASS fitdistr
 #'
@@ -303,26 +303,40 @@ monte.carlo <- rbind(uniform=uniformMC, normal=normalMC, lognormal=lognormalMC,
 k.vec <- c(uniform = 2, normal = 2, lognormal = 2, exponential = 1,
            gamma = 2, weibull = 2, weibull.cen = 2, two.phase.exp = 3)
 aicc.vec <- models["AIC", ] + (2 * k.vec * (k.vec+1)) / pmax(1, n.obs-k.vec-1)
-models   <- rbind(models, AICc = aicc.vec)
-mc_p <- monte.carlo[, "p"]
-names(mc_p) <- colnames(models)
-select_best <- function(ic_values, p_values, alpha = 0.05) {
-  valid <- which(p_values >= alpha & !is.na(ic_values))
-  if (length(valid) > 0) {
-    best_idx <- valid[which.min(ic_values[valid])]
-    return(names(ic_values)[best_idx])
-  } else {
-    warning("No model passed Monte Carlo GoF (p >= ", alpha, "); selecting closest MC match.")
-    return(names(p_values)[which.max(p_values)])
-  }
-}
+models   <- rbind(models, aicc = aicc.vec)
+#mc_p <- monte.carlo[, "p"]
+#names(mc_p) <- colnames(models)
+#select_best <- function(ic_values, p_values, alpha = 0.05) {
+#  valid <- which(p_values >= alpha & !is.na(ic_values))
+#  if (length(valid) > 0) {
+#    best_idx <- valid[which.min(ic_values[valid])]
+#    return(names(ic_values)[best_idx])
+#  } else {
+#    warning("No model passed Monte Carlo GoF (p >= ", alpha, "); selecting closest MC match.")
+#    return(names(p_values)[which.max(p_values)])
+#  }
+#}
 # summary of best models
-best.models <- c(
-  AIC  = select_best(models["AIC", ],  mc_p),
-  AICc = select_best(models["AICc", ], mc_p),
-  BIC  = select_best(models["BIC", ],  mc_p)
-)
-win_col <- best.models["AICc"]
+#best.models <- c(AIC  = select_best(models["AIC", ],  mc_p),
+#                 AICc = select_best(models["aicc", ], mc_p),
+#                 BIC  = select_best(models["BIC", ],  mc_p))
+models.temp <- models
+models.temp[,'uniform'] <- NA
+best.AIC <- which.min(models.temp['AIC',])
+best.BIC <- which.min(models.temp['BIC',])
+best.aicc <- which.min(models.temp['aicc',])
+
+best.models <- c(AIC = colnames(models)[best.AIC],
+                 BIC = colnames(models)[best.BIC],
+                 aicc = colnames(models)[best.aicc])
+win_col <- best.models["aicc"]
+delta.aicc <- stats::na.omit(models.temp["aicc", ]) - min(stats::na.omit(models.temp["aicc", ]))
+w <- exp(-0.5 * delta.aicc)
+weights.aicc <- w / sum(w)
+models <- rbind(models, weights=c(NA, weights.aicc))
+monte.carlo <- cbind(monte.carlo, weights=c(NA, weights.aicc))
+best.models <- c(best.models, c(NA, weights.aicc)[best.aicc])
+names(best.models)[4] <- 'weights'
 colnames(predicted)[colnames(predicted) == win_col] <- paste0(win_col, "*")
   return(list(models = as.data.frame(models),
               model.param = model.param,
