@@ -8,7 +8,7 @@ tamodels(x, times = 1000, t = 100)
 }
 \arguments{
 \item{x}{A vector with numerical ages of dated specimens.
-Note: if negative ages are included, the constant (-min(age) + 1) is added
+Note: if negative ages are included, the constant (-min(x) + 1) is added
 to all age values with a warning}
 
 \item{times}{A numerical value (number of iterations to be
@@ -18,8 +18,8 @@ used in Monte Carlo models)}
 }
 \value{
 A list with five items:
-  \item{models}{a data frame with AIC and BIC
-  information criteria for each model}
+  \item{models}{a data frame with AIC, BIC, AICc, and weights (AICc)
+  are reported for each distribution type}
   \item{model.param}{a list with fitted parameters for each model}
   \item{predicted}{a data frame with predicted values for each model}
   \item{best}{a data frame listing the best model based on AIC and BIC}
@@ -39,12 +39,19 @@ estimate incompleteness of a sample for a given time bin.
 \details{
 An age distribution of a sample of dated specimens is evaluated
 against theoretical probability density functions using maximum likelihood.
-The incompleteness of a sample is estimated as the proportion of bins
-(time intervals) containing specimens. The incompleteness estimates
-are compared against predictions of the Monte Carlo models derived for
+The AICc (corrected Akaike Information Criterion) is used to select the
+theoretical distribution and AICc weights are reported for each.
+
+The temporal completeness of a sample is estimated as the proportion
+of bins (time intervals) containing specimens. Because the completeness
+estimates are strongly dependent on bin width, sample size, and
+the observed age range, the observed completeness is compared
+against predictions of the Monte Carlo models derived for
 theoretical distributions. The following models are included: uniform,
-normal, lognormal, exponential, gamma, Weibull (uncensored), Weibull (censored),
-and two-phase exponential.
+normal, lognormal, exponential, gamma, Weibull (uncensored),
+Weibull (censored), and two-phase exponential. The uniform distribution
+is treated as a null model and excluded when selecting the best model
+(AIC, BIC, AICc are reported for uniform distribution).
 }
 \examples{
 

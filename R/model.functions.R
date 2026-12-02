@@ -18,10 +18,10 @@ weibull.censored <- function(parameter, x) {
 }
 
 # TWO-PHASE EXPONENTIAL FUNCTION
-two.phase.exponential <- function(x, niters = 10000, a = 2, b = 0.001, rmean = mean(x)) {
+two.phase.exponential <- function(x, niters = 10000, a = 2,
+                                  b = 0.001, rmean = mean(x)) {
   x <- as.numeric(unlist(x))
   N <- length(x)
-
   # Log-density helper using log-sum-exp to prevent -Inf
   log_dens <- function(y, beta, r1, r2) {
     l1 <- log(beta) + log(r1) - r1 * y
@@ -29,19 +29,15 @@ two.phase.exponential <- function(x, niters = 10000, a = 2, b = 0.001, rmean = m
     m  <- pmax(l1, l2)
     m + log(exp(l1 - m) + exp(l2 - m))
   }
-
   beta  <- 0.5
   r1    <- 1 / rmean
   r2    <- 1 / rmean
   best  <- c(beta, r1, r2)
   dbest <- sum(log_dens(x, beta, r1, r2))
-
   is_c1 <- stats::rbinom(N, 1, beta) == 1
-
   for (iter in 1:niters) {
     n1 <- sum(is_c1)
     n2 <- N - n1
-
     beta <- stats::rbeta(1, a + n1, a + n2)
     r1   <- stats::rgamma(1, b + n1, rate = rmean * b + sum(x[is_c1]))
     r2   <- stats::rgamma(1, b + n2, rate = rmean * b + sum(x[!is_c1]))
@@ -69,7 +65,6 @@ two.phase.exponential <- function(x, niters = 10000, a = 2, b = 0.001, rmean = m
     r1     <- r2
     r2     <- r1temp
   }
-
   out <- list()
   out$beta    <- beta
   out$r1      <- r1
@@ -81,3 +76,25 @@ two.phase.exponential <- function(x, niters = 10000, a = 2, b = 0.001, rmean = m
   out$lik     <- dbest
   out
 }
+
+#RANDOM GENERATION FOR THE CENSORED WEIBULL DISTRIBUTION
+rcensweibull <- function(n.obs, cens.weibullrate, cens.weibullshape, time) {
+  time.steps <- 1:time
+  pdf.cens.weibull <- (1 / (
+    (1/cens.weibullrate)*gamma(1+1/cens.weibullshape)
+    ))*exp(-(cens.weibullrate*time.steps)^cens.weibullshape)
+  app <- approx(x = time.steps, y = pdf.cens.weibull,
+                method = "linear", n = time)
+  out <- sample(app$x, n.obs, prob = app$y, replace = T)
+  return(out)
+}
+
+#RANDOM GENERATION FOR THE TWO-PHASE EXPONENTIAL DISTRIBUTION
+r2exp <- function(n.obs, r1, r2, beta, time) {
+  time.steps <- 1:time
+  pdf.2.exp <- r1*exp(-r1*time.steps)*beta+r2*exp(-r2*time.steps)*(1-beta)
+  app <- approx(x = time.steps, y = pdf.2.exp, method = "linear", n = time)
+  out=sample(app$x,n.obs,prob=app$y, replace=T)
+  return(out)
+}
+

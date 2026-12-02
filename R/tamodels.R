@@ -5,15 +5,22 @@
 #'
 #' @details An age distribution of a sample of dated specimens is evaluated
 #' against theoretical probability density functions using maximum likelihood.
-#' The incompleteness of a sample is estimated as the proportion of bins
-#' (time intervals) containing specimens. The incompleteness estimates
-#' are compared against predictions of the Monte Carlo models derived for
+#' The AICc (corrected Akaike Information Criterion) is used to select the
+#' theoretical distribution and AICc weights are reported for each.
+#'
+#' The temporal completeness of a sample is estimated as the proportion
+#' of bins (time intervals) containing specimens. Because the completeness
+#' estimates are strongly dependent on bin width, sample size, and
+#' the observed age range, the observed completeness is compared
+#' against predictions of the Monte Carlo models derived for
 #' theoretical distributions. The following models are included: uniform,
-#' normal, lognormal, exponential, gamma, Weibull (uncensored), Weibull (censored),
-#' and two-phase exponential.
+#' normal, lognormal, exponential, gamma, Weibull (uncensored),
+#' Weibull (censored), and two-phase exponential. The uniform distribution
+#' is treated as a null model and excluded when selecting the best model
+#' (AIC, BIC, AICc are reported for uniform distribution).
 #'
 #' @param x A vector with numerical ages of dated specimens.
-#' Note: if negative ages are included, the constant (-min(age) + 1) is added
+#' Note: if negative ages are included, the constant (-min(x) + 1) is added
 #' to all age values with a warning
 #'
 #' @param times A numerical value (number of iterations to be
@@ -22,8 +29,8 @@
 #' @param t A numerical value defining bin width in years
 #'
 #' @return A list with five items:
-#'   \item{models}{a data frame with AIC and BIC
-#'   information criteria for each model}
+#'   \item{models}{a data frame with AIC, BIC, AICc, and weights (AICc)
+#'   are reported for each distribution type}
 #'   \item{model.param}{a list with fitted parameters for each model}
 #'   \item{predicted}{a data frame with predicted values for each model}
 #'   \item{best}{a data frame listing the best model based on AIC and BIC}
@@ -241,19 +248,18 @@ tamodels <- function(x, times=1000, t = 100) {
     rcomp.wei[i] <- comp.F(stats::rweibull(n.obs, shape=fit.wei$estimate["shape"],
                                            scale=fit.wei$estimate["scale"]), t=t)
 # MC weibull (censored)
-  rcomp.weic <- replicate(times, {
-    log_y <- log(stats::rgamma(n.obs, shape = 1 / cens.weibullshape, rate = 1))
-    sim   <- exp(log_y / cens.weibullshape) / cens.weibullrate
-    comp.F(sim, t = t)
-  })
+  rcomp.weic <- vector(mode='numeric', length=times)
+  for (i in 1:times) {
+    rcomp.weic[i] <- comp.F(rcensweibull(n.obs = n.obs, cens.weibullrate = cens.weibullrate,
+                                         cens.weibullshape = cens.weibullshape,
+                                         time = times), t = t)
+  }
 # MC two-phase exponential
-  rcomp.two.phase.exp <- replicate(times, {
-    c1 <- stats::rbinom(n.obs, 1, out$beta) == 1
-    sim <- numeric(n.obs)
-    sim[c1]  <- stats::rexp(sum(c1), rate = out$r1)
-    sim[!c1] <- stats::rexp(sum(!c1), rate = out$r2)
-    comp.F(sim, t = t)
-  })
+  rcomp.two.phase.exp <- vector(mode = 'numeric', length = times)
+  for (i in 1:times) {
+    rcomp.two.phase.exp[i] <- comp.F(r2exp(n.obs = n.obs, r1 = r1, r2 = r2,
+                                           beta = beta, time = times), t = t)
+  }
 # MC model summary
 uniformMC <- data.frame(p = (sum(rcomp.unif[-1] <= obs.comp) + 1)/times,
                         predicted = mean(rcomp.unif),
@@ -304,22 +310,6 @@ k.vec <- c(uniform = 2, normal = 2, lognormal = 2, exponential = 1,
            gamma = 2, weibull = 2, weibull.cen = 2, two.phase.exp = 3)
 aicc.vec <- models["AIC", ] + (2 * k.vec * (k.vec+1)) / pmax(1, n.obs-k.vec-1)
 models   <- rbind(models, aicc = aicc.vec)
-#mc_p <- monte.carlo[, "p"]
-#names(mc_p) <- colnames(models)
-#select_best <- function(ic_values, p_values, alpha = 0.05) {
-#  valid <- which(p_values >= alpha & !is.na(ic_values))
-#  if (length(valid) > 0) {
-#    best_idx <- valid[which.min(ic_values[valid])]
-#    return(names(ic_values)[best_idx])
-#  } else {
-#    warning("No model passed Monte Carlo GoF (p >= ", alpha, "); selecting closest MC match.")
-#    return(names(p_values)[which.max(p_values)])
-#  }
-#}
-# summary of best models
-#best.models <- c(AIC  = select_best(models["AIC", ],  mc_p),
-#                 AICc = select_best(models["aicc", ], mc_p),
-#                 BIC  = select_best(models["BIC", ],  mc_p))
 models.temp <- models
 models.temp[,'uniform'] <- NA
 best.AIC <- which.min(models.temp['AIC',])
