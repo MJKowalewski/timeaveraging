@@ -7,17 +7,20 @@
 #' against theoretical probability density functions using maximum likelihood.
 #' The AICc (corrected Akaike Information Criterion) is used to select the
 #' theoretical distribution and AICc weights are reported for each.
+#' The following models are included: uniform, normal, lognormal,
+#' exponential, gamma, Weibull (uncensored), Weibull (censored),
+#' and two-phase exponential. The uniform distribution is treated as
+#' a null model and excluded when selecting the best model
+#' (although AIC, BIC, and AICc are reported for uniform distribution).
+#' To include uniform model in likelihood assessment use uniform=TRUE
 #'
 #' The temporal completeness of a sample is estimated as the proportion
 #' of bins (time intervals) containing specimens. Because the completeness
-#' estimates are strongly dependent on bin width, sample size, and
+#' estimates are dependent on bin width, sample size, and
 #' the observed age range, the observed completeness is compared
 #' against predictions of the Monte Carlo models derived for
-#' theoretical distributions. The following models are included: uniform,
-#' normal, lognormal, exponential, gamma, Weibull (uncensored),
-#' Weibull (censored), and two-phase exponential. The uniform distribution
-#' is treated as a null model and excluded when selecting the best model
-#' (AIC, BIC, AICc are reported for uniform distribution).
+#' theoretical distributions. Bin width of 100 yrs is recommended,
+#' given that dating uncertainty is rarely <100 yrs.
 #'
 #' @param x A vector with numerical ages of dated specimens.
 #' Note: if negative ages are included, the constant (-min(x) + 1) is added
@@ -27,6 +30,9 @@
 #' used in Monte Carlo models)
 #'
 #' @param t A numerical value defining bin width in years
+#'
+#' @param uniform logical (default=FALSE) determines whether uniform
+#' distribution should be included in likelihood assessment
 #'
 #' @return A list with five items:
 #'   \item{models}{a data frame with AIC, BIC, AICc, and weights (AICc)
@@ -40,6 +46,7 @@
 #'   predicted by each model (\emph{predicted}), including the lower (\emph{Ci.lower})
 #'   and upper (\emph{CI.upper}) 95\% confidence intervals, and the observed
 #'   completeness (\emph{observed})}
+#'   \item{n}{number of observations}
 #'   \item{iterations}{number of iterations in Monte Carlo models}
 #'   \item{time.bin}{the time bin (\emph{t})}
 #'
@@ -57,22 +64,21 @@
 #' results$monte.carlo
 #'
 #' @importFrom stats runif rexp rweibull rlnorm rnorm rbeta rbinom rgamma
-#' @importFrom stats AIC BIC optim approx quantile na.omit
+#' @importFrom stats AIC BIC IQR optim approx quantile na.omit
 #' @importFrom stats dunif dnorm dlnorm dexp dweibull dgamma
 #' @importFrom MASS fitdistr
 #'
 #' @export
 
-tamodels <- function(x, times=1000, t = 100) {
+tamodels <- function(x, times=1000, t = 100, uniform=FALSE) {
   x <- as.numeric(unlist(x))
   if (min(x) <= 0)
     warning(paste('non-positive ages (BP?) converted by adding',
                   paste(-min(x)+1), 'years'))
   if (min(x) <= 0) x <- x - min(x) + 1
-  # observed values
-  n.obs <- length(x)
-  obs.comp <- comp.F(x, t = t)
-  # fit models
+  n.obs <- length(x) # number of observations
+  obs.comp <- comp.F(x, t = t) # observed completeness
+# FIT MODELS
   # uniform
   r_unif <- max(x) - min(x)
   a_unif <- max(0, min(x) - r_unif / (n.obs - 1))
@@ -156,7 +162,7 @@ tamodels <- function(x, times=1000, t = 100) {
   tau <- out$alpha*(out$r2-out$r1) #disintegration in the TAZ
   lambda1 <- out$r1*out$alpha+out$r2*(1-out$alpha)
   lambda2 <- out$r1 #disintegration in the SZ and burial below it
-# AIC and BIC comparison. All models.
+# AIC and BIC (all models)
   models <- rbind(AIC=c(uniform = aic.unif,
                         normal = aic.nor,
                         lognormal=aic.lnor,
@@ -187,8 +193,8 @@ tamodels <- function(x, times=1000, t = 100) {
                       weibull.cen=c(shape=exp(fit1$par[2]),
                                     rate=exp(fit1$par[1])),
                       two.phase.exp=c(rate.TAZ=lambda1, rate.SZ=lambda2, tau=tau))
-# predicted values
-  pred.x <- seq(0, max(x), t) + t/2
+# PREDICTED VALUES
+  pred.x <- seq(t*floor(min(x)/t), max(x), t) + t/2
   pred.uni <- stats::dunif(pred.x, min = a_unif, max = b_unif)
   pred.exp <- stats::dexp(pred.x, rate = fit.exp$estimate["rate"])
   pred.gam <- stats::dgamma(pred.x, shape = fit.gam$estimate["shape"],
@@ -305,13 +311,14 @@ monte.carlo <- rbind(uniform=uniformMC, normal=normalMC, lognormal=lognormalMC,
                      exponential=exponentialMC, gamma=gammaMC, weibull=weibullMC,
                      weibull.censored=weibull.cenMC,
                      two.phase.exp=two.phase.exp)
-# Compute AICc for all models and adjust p values for MC models
+# COMPUTE AICc FOR ALL MODELS
 k.vec <- c(uniform = 2, normal = 2, lognormal = 2, exponential = 1,
            gamma = 2, weibull = 2, weibull.cen = 2, two.phase.exp = 3)
 aicc.vec <- models["AIC", ] + (2 * k.vec * (k.vec+1)) / pmax(1, n.obs-k.vec-1)
 models   <- rbind(models, aicc = aicc.vec)
 models.temp <- models
-models.temp[,'uniform'] <- NA
+models.temp[,'uniform'] <- NA # exclude uniform
+if (uniform) models.temp <- models # if uniform=TRUE, include uniform
 best.AIC <- which.min(models.temp['AIC',])
 best.BIC <- which.min(models.temp['BIC',])
 best.aicc <- which.min(models.temp['aicc',])
@@ -334,6 +341,7 @@ colnames(predicted)[colnames(predicted) == win_col] <- paste0(win_col, "*")
               best = as.data.frame(best.models),
               completeness = obs.comp,
               monte.carlo = monte.carlo,
+              n = n.obs,
               iterations = times,
               time.bin = t))
 }

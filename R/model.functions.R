@@ -54,7 +54,6 @@ two.phase.exponential <- function(x, niters = 10000, a = 2,
       best  <- c(beta, r1, r2)
     }
   }
-
   beta <- best[1]
   r1   <- best[2]
   r2   <- best[3]
@@ -77,7 +76,7 @@ two.phase.exponential <- function(x, niters = 10000, a = 2,
   out
 }
 
-#RANDOM GENERATION FOR THE CENSORED WEIBULL DISTRIBUTION
+#RANDOM NUMBERS FOR THE CENSORED WEIBULL DISTRIBUTION
 rcensweibull <- function(n.obs, cens.weibullrate, cens.weibullshape, time) {
   time.steps <- 1:time
   pdf.cens.weibull <- (1 / (
@@ -89,12 +88,12 @@ rcensweibull <- function(n.obs, cens.weibullrate, cens.weibullshape, time) {
   return(out)
 }
 
-#RANDOM GENERATION FOR THE TWO-PHASE EXPONENTIAL DISTRIBUTION
+#RANDOM NUMBERS FOR THE TWO-PHASE EXPONENTIAL DISTRIBUTION
 r2exp <- function(n.obs, r1, r2, beta, time) {
   time.steps <- 1:time
   pdf.2.exp <- r1*exp(-r1*time.steps)*beta+r2*exp(-r2*time.steps)*(1-beta)
   app <- approx(x = time.steps, y = pdf.2.exp, method = "linear", n = time)
-  out=sample(app$x,n.obs,prob=app$y, replace=T)
+  out <- sample(app$x, n.obs, prob = app$y, replace = T)
   return(out)
 }
 

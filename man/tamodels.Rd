@@ -4,7 +4,7 @@
 \alias{tamodels}
 \title{Fit theoretical distribution and assess the temporal incompleteness of a sample}
 \usage{
-tamodels(x, times = 1000, t = 100)
+tamodels(x, times = 1000, t = 100, uniform = FALSE)
 }
 \arguments{
 \item{x}{A vector with numerical ages of dated specimens.
@@ -15,6 +15,9 @@ to all age values with a warning}
 used in Monte Carlo models)}
 
 \item{t}{A numerical value defining bin width in years}
+
+\item{uniform}{logical (default=FALSE) determines whether uniform
+distribution should be included in likelihood assessment}
 }
 \value{
 A list with five items:
@@ -29,6 +32,7 @@ A list with five items:
   predicted by each model (\emph{predicted}), including the lower (\emph{Ci.lower})
   and upper (\emph{CI.upper}) 95\% confidence intervals, and the observed
   completeness (\emph{observed})}
+  \item{n}{number of observations}
   \item{iterations}{number of iterations in Monte Carlo models}
   \item{time.bin}{the time bin (\emph{t})}
 }
@@ -41,17 +45,20 @@ An age distribution of a sample of dated specimens is evaluated
 against theoretical probability density functions using maximum likelihood.
 The AICc (corrected Akaike Information Criterion) is used to select the
 theoretical distribution and AICc weights are reported for each.
+The following models are included: uniform, normal, lognormal,
+exponential, gamma, Weibull (uncensored), Weibull (censored),
+and two-phase exponential. The uniform distribution is treated as
+a null model and excluded when selecting the best model
+(although AIC, BIC, and AICc are reported for uniform distribution).
+To include uniform model in likelihood assessment use uniform=TRUE
 
 The temporal completeness of a sample is estimated as the proportion
 of bins (time intervals) containing specimens. Because the completeness
-estimates are strongly dependent on bin width, sample size, and
+estimates are dependent on bin width, sample size, and
 the observed age range, the observed completeness is compared
 against predictions of the Monte Carlo models derived for
-theoretical distributions. The following models are included: uniform,
-normal, lognormal, exponential, gamma, Weibull (uncensored),
-Weibull (censored), and two-phase exponential. The uniform distribution
-is treated as a null model and excluded when selecting the best model
-(AIC, BIC, AICc are reported for uniform distribution).
+theoretical distributions. Bin width of 100 yrs is recommended,
+given that dating uncertainty is rarely <100 yrs.
 }
 \examples{
 
