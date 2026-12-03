@@ -4,7 +4,7 @@
 \alias{tamodelgroups}
 \title{Fit theoretical distribution and assess the temporal incompleteness of multiple sample}
 \usage{
-tamodelgroups(x, times = 1000, t = 100)
+tamodelgroups(x, times = 1000, t = 100, uniform = FALSE)
 }
 \arguments{
 \item{x}{A list of vectors of numerical ages of dated specimens.
@@ -15,6 +15,9 @@ to all age values with a warning}
 used in Monte Carlo models)}
 
 \item{t}{A numerical value defining bin width in years}
+
+\item{uniform}{logical (default=FALSE) determines whether uniform
+distribution should be included in likelihood assessment}
 }
 \value{
 A list with five items:

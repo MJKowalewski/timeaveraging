@@ -16,6 +16,9 @@
 #'
 #' @param t A numerical value defining bin width in years
 #'
+#' @param uniform logical (default=FALSE) determines whether uniform
+#' distribution should be included in likelihood assessment
+#'
 #' @return A list with five items:
 #'   \item{AIC}{a data frame with AIC values for each sample}
 #'   \item{BIC}{a data frame with BIC values for each sample}
@@ -59,8 +62,8 @@
 #'
 #' @export
 
-tamodelgroups <- function(x, times=1000, t=100) {
-  out <- lapply(x, tamodels, times=times, t=t)
+tamodelgroups <- function(x, times=1000, t=100, uniform=FALSE) {
+  out <- lapply(x, tamodels, times=times, t=t, uniform=uniform)
   sam.est <- sapply(out, `[[`, 'completeness')
   num.obs <- sapply(out, `[[`, 'n')
   models <- do.call(rbind, lapply(out, `[[`, 'models'))
