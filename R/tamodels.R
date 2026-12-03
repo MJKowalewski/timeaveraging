@@ -330,7 +330,8 @@ win_col <- best.models["aicc"]
 delta.aicc <- stats::na.omit(models.temp["aicc", ]) - min(stats::na.omit(models.temp["aicc", ]))
 w <- exp(-0.5 * delta.aicc)
 weights.aicc <- w / sum(w)
-models <- rbind(models, weights=c(NA, weights.aicc))
+if (!uniform) models <- rbind(models, weights=c(NA, weights.aicc))
+if (uniform) models <- rbind(models, weights=weights.aicc)
 monte.carlo <- cbind(monte.carlo, weights=c(NA, weights.aicc))
 best.models <- c(best.models, c(NA, weights.aicc)[best.aicc])
 names(best.models)[4] <- 'weights'

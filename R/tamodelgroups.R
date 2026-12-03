@@ -62,6 +62,7 @@
 tamodelgroups <- function(x, times=1000, t=100) {
   out <- lapply(x, tamodels, times=times, t=t)
   sam.est <- sapply(out, `[[`, 'completeness')
+  num.obs <- sapply(out, `[[`, 'n')
   models <- do.call(rbind, lapply(out, `[[`, 'models'))
   model.param <- do.call(rbind, lapply(out, function(x) unlist(x[['model.param']])))
   model.predict <- simplify2array(lapply(out, function(el) as.matrix(el[['predicted']])))
@@ -97,7 +98,7 @@ tamodelgroups <- function(x, times=1000, t=100) {
   mc.estimates$BIC <- as.numeric(mc.estimates$model == mc.estimates$BICn)
   mc.estimates$AICc <- as.numeric(mc.estimates$model == mc.estimates$AICcn)
   mc.all <- mc.estimates[ , !(colnames(mc.estimates) %in% c('AICn', 'BICn', 'AICcn'))]
-  mc.final <- mc.all[which(mc.all$AICc == 1), ]
+  mc.final <- cbind(mc.all[which(mc.all$AICc == 1), ], n=num.obs)
   return(list(AIC = models.AIC,
               BIC = models.BIC,
               AICc = models.AICc,
