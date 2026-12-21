@@ -50,6 +50,19 @@ of posterior distributions of individual ages
 mean.age - mean age of a sample calculated from mean or median ages
 of posterior distributions of individual ages
 
+mode - mode calculated from mean or median ages of posterior distributions
+ of individual ages (when multiple modes, the youngest mode is returned
+ with a warning)
+
+median0 - median age for median ages shifted to 0, so the youngest specimen
+in a sample is 0 yrs old (x - min(x))
+
+quant75 - 75th percentile for median ages shifted to 0, so the youngest specimen
+in a sample is 0 yrs old (x - min(x))
+
+quant95 - 95th percentile for median ages shifted to 0, so the youngest specimen
+in a sample is 0 yrs old (x - min(x))
+
 STD2 - two standard deviations of a sample calculated from mean or median
 ages of posterior distributions of individual ages
 
@@ -73,6 +86,8 @@ median ages of posterior distributions
 L3 - L-skewness calculated from mean or median ages of posterior
 distributions using function \code{\link[lmom]{samlmu}}
 from package "lmom".
+
+n - number of dated specimens in the analyzed sample
 }
 \examples{
 

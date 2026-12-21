@@ -130,7 +130,7 @@ out1 <- postdist(age=florida$post$cal.BP, prob=florida$post$probability, id=flor
 out2 <- tastats(out1)
 out2
 # NOTE: when the argument simple is set to FALSE, the function returns a list with five items
-out3 <- tastats(out1, simple=F)
+out3 <- tastats(out1, simple=FALSE)
 str(out3)
 out3$my.stats
 hist(out3$ages, main='', xlab='calibrated age [BP]', ylab='number of specimens')

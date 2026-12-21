@@ -17,6 +17,19 @@
 #' mean.age - mean age of a sample calculated from mean or median ages
 #' of posterior distributions of individual ages
 #'
+#' mode - mode calculated from mean or median ages of posterior distributions
+#'  of individual ages (when multiple modes, the youngest mode is returned
+#'  with a warning)
+#'
+#' median0 - median age for median ages shifted to 0, so the youngest specimen
+#' in a sample is 0 yrs old (x - min(x))
+#'
+#' quant75 - 75th percentile for median ages shifted to 0, so the youngest specimen
+#' in a sample is 0 yrs old (x - min(x))
+#'
+#' quant95 - 95th percentile for median ages shifted to 0, so the youngest specimen
+#' in a sample is 0 yrs old (x - min(x))
+#'
 #' STD2 - two standard deviations of a sample calculated from mean or median
 #' ages of posterior distributions of individual ages
 #'
@@ -40,6 +53,8 @@
 #' L3 - L-skewness calculated from mean or median ages of posterior
 #' distributions using function \code{\link[lmom]{samlmu}}
 #' from package "lmom".
+#'
+#' n - number of dated specimens in the analyzed sample
 #'
 #' @param x An object of the class "postdist" returned by the \code{\link{postdist}} function
 #'
@@ -72,7 +87,7 @@
 #' tastats(out1)
 #'
 #' @importFrom lmom samlmu
-#' @importFrom stats var sd median IQR
+#' @importFrom stats var sd density median quantile IQR
 #'
 #' @export
 #'
@@ -99,7 +114,14 @@ tastats <- function(x, use.median=TRUE, simple=TRUE) {
   ifelse(use.median, age.estimate <- 'median', age.estimate <- 'mean')
   iter <- ncol(x) # number of replicate ages in Monte Carlo distributions
   median.age <- stats::median(y)
+  median0.age <- stats::median(y - min(y))
+  q75.age <- stats::quantile(y - min(y), prob=0.75)
+  q95.age <- stats::quantile(y - min(y), prob=0.95)
   mean.age <- sum(y)/length(y)
+  dens.est <- stats::density(y, bw = "SJ", na.rm = TRUE) # Sheather-Jones better for skewed data
+  mode <- dens.est$x[which.max(dens.est$y)]
+  if (length(mode) > 1) mode <- mode[1]
+  if (length(mode) > 1) warning('multiple modes present, the yongest mode returned')
   std.age <- stats::sd(y)
   iq.age <- stats::IQR(y)
   AEV <- mean(apply(x, 1, var))
@@ -110,10 +132,12 @@ tastats <- function(x, use.median=TRUE, simple=TRUE) {
   lmom <- as.numeric(lmom::samlmu(y))[2:3]
   l2 <- lmom[1]
   l3 <- lmom[2]
-  my.stats <- data.frame(median.age, mean.age, STD2=2*std.age, IQR=iq.age,
-                         ETA2SD=ETA, ETA50=IQR, L2=l2, G1=g1, L3=l3, n=nspec)
+  my.stats <- data.frame(median.age, mean.age, mode=mode, median0=median0.age,
+                         quant75=q75.age, quant95=q95.age, STD2=2*std.age,
+                         IQR=iq.age, ETA2SD=ETA, ETA50=IQR, L2=l2,
+                         G1=g1, L3=l3, n=nspec)
   rownames(my.stats) <- 'estimate'
   if (simple) return(my.stats)
-  if (!simple) return(list(my.stats, ages=y, n=nspec, num.replic=iter,
+  if (!simple) return(list(my.stats, ages=y, num.replic=iter,
                            age.estimate))
 }
