@@ -113,6 +113,10 @@ tastats <- function(x, use.median=TRUE, simple=TRUE) {
   if (!use.median) y <- apply(x, 1, function(x) sum(x)/length(x))
   ifelse(use.median, age.estimate <- 'median', age.estimate <- 'mean')
   iter <- ncol(x) # number of replicate ages in Monte Carlo distributions
+  if (min(y) <= 0)
+    warning(paste('non-positive ages (BP?) converted by adding',
+                  paste(-min(x)+1), 'years'))
+  if (min(y) <= 0) y <- y - min(y) + 1
   median.age <- stats::median(y)
   median0.age <- stats::median(y - min(y))
   q75.age <- stats::quantile(y - min(y), prob=0.75)
