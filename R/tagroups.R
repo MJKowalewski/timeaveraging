@@ -23,8 +23,11 @@
 #'
 #' @param mcage A vector with ages (posterior probability dataset)
 #'
-#' @param size An integer indicating the number of iterations
-#' used in \code{\link{postdist}}
+#' @param size An integer indicating the number of Monte Carlo
+#' replications passed on to \code{\link{postdist}} function
+#'
+#' @param iter An integer indicating the number the number of bootstrap
+#' iterations passed on to \code{\link{tastats.boot}} function
 #'
 #' @param boot logical (default=FALSE) indicating whether tastats.boot
 #' should be run (computational intensive for large sets of samples)
@@ -61,7 +64,7 @@
 #' @export
 #'
 tagroups <- function(group, id, mcid, mcprob, mcage, size=1000,
-                     boot=FALSE) {
+                     iter=1000, boot=FALSE) {
   ngp <- length(unique(group))
   group.list <- list(NULL)
   k <- 0
@@ -82,7 +85,7 @@ tagroups <- function(group, id, mcid, mcprob, mcage, size=1000,
   out2 <- lapply(out1, tastats)
   out2df <- as.data.frame(do.call(rbind, out2))
   if (boot) {
-    out3 <- lapply(out1, tastats.boot)
+    out3 <- lapply(out1, tastats.boot, iter=iter)
     out3 <- do.call(rbind, out3)
   }
   if (!boot) out3 <- NA

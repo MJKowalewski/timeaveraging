@@ -122,7 +122,7 @@ tastats <- function(x, use.median=TRUE, simple=TRUE) {
   q75.age <- stats::quantile(y - min(y), prob=0.75)
   q95.age <- stats::quantile(y - min(y), prob=0.95)
   mean.age <- sum(y)/length(y)
-  dens.est <- stats::density(y, bw = "SJ", na.rm = TRUE) # Sheather-Jones better for skewed data
+  dens.est <- stats::density(jitter(y), bw="SJ", na.rm = TRUE)
   mode <- dens.est$x[which.max(dens.est$y)]
   if (length(mode) > 1) mode <- mode[1]
   if (length(mode) > 1) warning('multiple modes present, the yongest mode returned')
